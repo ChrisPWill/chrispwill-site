@@ -30,7 +30,7 @@ showTitle: false
   </div>
 </section>
 
-{% if collections.work.length %}
+{% if collections.featuredWork.length %}
 <section class="section">
   <div class="section-heading">
     <div>
@@ -40,7 +40,7 @@ showTitle: false
     <a href="/work/">View all work →</a>
   </div>
   <div class="card-grid">
-    {% for item in collections.work.slice(0, 3) %}
+    {% for item in collections.featuredWork %}
       {% set kind = "Work" %}
       {% include "collection-card.njk" %}
     {% endfor %}
@@ -49,7 +49,7 @@ showTitle: false
 {% endif %}
 
 <div class="home-split">
-  {% if collections.lab.length %}
+  {% if collections.featuredLab.length %}
   <section class="section section--compact">
     <div class="section-heading">
       <div>
@@ -59,11 +59,12 @@ showTitle: false
       <a href="/lab/">View all →</a>
     </div>
     <div class="stack-list">
-      {% for item in collections.lab.slice(0, 4) %}
+      {% for item in collections.featuredLab %}
         <a class="stack-item" href="{{ item.url }}">
           <div>
             <strong>{{ item.data.title }}</strong>
             {% if item.data.summary %}<span>{{ item.data.summary }}</span>{% endif %}
+            {% if item.data.stage %}<small>{{ item.data.status }} · {{ item.data.stage }}</small>{% endif %}
           </div>
           <span aria-hidden="true">→</span>
         </a>

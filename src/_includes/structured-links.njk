@@ -1,0 +1,8 @@
+<div class="structured-links">
+  {% if links and links.source %}<a class="button button--secondary" href="{{ links.source }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}
+  {% if repository and (not links or not links.source) %}<a class="button button--secondary" href="{{ repository }}" target="_blank" rel="noopener noreferrer">Repository ↗</a>{% endif %}
+  {% if links and links.demo %}<a class="button button--secondary" href="{{ links.demo }}" target="_blank" rel="noopener noreferrer">Live demo ↗</a>{% endif %}
+  {% if links and links.external %}<a class="button button--secondary" href="{{ links.external }}" target="_blank" rel="noopener noreferrer">External page ↗</a>{% endif %}
+  {% if links and links.talk %}<a class="button button--secondary" href="{{ links.talk }}" target="_blank" rel="noopener noreferrer">Talk ↗</a>{% endif %}
+  {% if links and links.article %}<a class="button button--secondary" href="{{ links.article }}" target="_blank" rel="noopener noreferrer">Related article ↗</a>{% endif %}
+</div>

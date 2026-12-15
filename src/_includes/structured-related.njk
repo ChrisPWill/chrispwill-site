@@ -1,0 +1,21 @@
+{% set relatedItems = collections.all | relatedEntries(page.inputPath, topics, technologies, related, 3) %}
+{% if relatedItems.length %}
+<section class="structured-related">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">// Related</p>
+      <h2>Keep exploring</h2>
+    </div>
+  </div>
+  <div class="card-grid">
+    {% for item in relatedItems %}
+      {% if item.data.type == "work" %}
+        {% set kind = "Work" %}
+      {% else %}
+        {% set kind = "Lab" %}
+      {% endif %}
+      {% include "collection-card.njk" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
