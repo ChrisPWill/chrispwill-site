@@ -1,0 +1,273 @@
+name: PR visual previews
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: visual-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Screenshot changed pages
+    runs-on: ubuntu-24.04
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v25
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+
+      - name: Build site
+        run: nix develop --command build
+
+      - name: Find affected pages
+        id: pages
+        run: |
+          node .github/scripts/changed-pages.mjs \
+            "${{ github.event.pull_request.base.sha }}" \
+            "${{ github.event.pull_request.head.sha }}" \
+            "_site" \
+            "${RUNNER_TEMP}/changed-pages.txt"
+
+          count="$(grep -cve '^$' "${RUNNER_TEMP}/changed-pages.txt" || true)"
+          echo "count=${count}" >> "${GITHUB_OUTPUT}"
+
+      - name: Install Playwright
+        if: steps.pages.outputs.count != '0'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Start preview server
+        if: steps.pages.outputs.count != '0'
+        run: |
+          python3 -m http.server 4173 --directory _site >"${RUNNER_TEMP}/preview-server.log" 2>&1 &
+          echo "$!" > "${RUNNER_TEMP}/preview-server.pid"
+
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+
+          cat "${RUNNER_TEMP}/preview-server.log"
+          exit 1
+
+      - name: Capture desktop and mobile screenshots
+        if: steps.pages.outputs.count != '0'
+        run: |
+          node .github/scripts/capture-screenshots.mjs \
+            "http://127.0.0.1:4173" \
+            "${RUNNER_TEMP}/changed-pages.txt" \
+            "screenshots" \
+            "${{ github.event.pull_request.head.sha }}"
+
+      - name: Upload screenshot artifact
+        id: artifact
+        if: steps.pages.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-preview-pr-${{ github.event.pull_request.number }}
+          path: screenshots/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish screenshots for inline PR previews
+        if: steps.pages.outputs.count != '0'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          preview_branch="visual-previews"
+          preview_dir="${RUNNER_TEMP}/visual-previews"
+          target_dir="pr-${PR_NUMBER}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin "${preview_branch}" >/dev/null 2>&1; then
+            git fetch origin "${preview_branch}"
+            git worktree add --detach "${preview_dir}" FETCH_HEAD
+          else
+            git worktree add --detach "${preview_dir}" HEAD
+            (
+              cd "${preview_dir}"
+              git checkout --orphan "${preview_branch}"
+              git rm -rf . >/dev/null 2>&1 || true
+            )
+          fi
+
+          (
+            cd "${preview_dir}"
+
+            rm -rf "${target_dir}"
+            mkdir -p "${target_dir}"
+            cp "${GITHUB_WORKSPACE}"/screenshots/* "${target_dir}/"
+
+            git add "${target_dir}"
+
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+
+            git commit -m "Update visual preview for PR #${PR_NUMBER}"
+
+            if git ls-remote --exit-code --heads origin "${preview_branch}" >/dev/null 2>&1; then
+              git fetch origin "${preview_branch}"
+              git rebase "origin/${preview_branch}"
+            fi
+
+            git push origin HEAD:"${preview_branch}"
+          )
+
+      - name: Comment visual preview on pull request
+        if: steps.pages.outputs.count != '0'
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        with:
+          script: |
+            const fs = require("fs");
+            const manifest = JSON.parse(
+              fs.readFileSync("screenshots/manifest.json", "utf8"),
+            );
+
+            const marker = "<!-- chrispwill-visual-preview -->";
+            const pr = context.payload.pull_request.number;
+            const repo = `${context.repo.owner}/${context.repo.repo}`;
+            const rawBase =
+              `https://raw.githubusercontent.com/${repo}/visual-previews/pr-${pr}/`;
+
+            const sections = manifest.pages.map((page, index) => {
+              const open = index < 3 ? " open" : "";
+              const desktop = `${rawBase}${page.desktop}`;
+              const mobile = `${rawBase}${page.mobile}`;
+
+              return [
+                `<details${open}>`,
+                `<summary><code>${page.url}</code></summary>`,
+                "",
+                "**Desktop**",
+                "",
+                `![Desktop screenshot of ${page.url}](${desktop})`,
+                "",
+                "**Mobile**",
+                "",
+                `<img src="${mobile}" alt="Mobile screenshot of ${page.url}" width="390">`,
+                "",
+                "</details>",
+              ].join("\n");
+            });
+
+            const body = [
+              marker,
+              "## Visual preview",
+              "",
+              `Generated desktop and mobile screenshots for **${manifest.pages.length} changed page(s)** at \`${manifest.revision}\`.`,
+              "",
+              process.env.ARTIFACT_URL
+                ? `[Download the full-resolution screenshot artifact](${process.env.ARTIFACT_URL})`
+                : "",
+              "",
+              ...sections,
+              "",
+              "_This comment is updated automatically when the pull request changes._",
+            ].filter(Boolean).join("\n");
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr,
+                per_page: 100,
+              },
+            );
+
+            const existing = comments.find(
+              (comment) =>
+                comment.user?.type === "Bot" &&
+                comment.body?.includes(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr,
+                body,
+              });
+            }
+
+      - name: Comment when no rendered pages changed
+        if: steps.pages.outputs.count == '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = "<!-- chrispwill-visual-preview -->";
+            const pr = context.payload.pull_request.number;
+            const body = [
+              marker,
+              "## Visual preview",
+              "",
+              "No rendered pages were affected by this pull request, so no screenshots were generated.",
+            ].join("\n");
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr,
+                per_page: 100,
+              },
+            );
+
+            const existing = comments.find(
+              (comment) =>
+                comment.user?.type === "Bot" &&
+                comment.body?.includes(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr,
+                body,
+              });
+            }

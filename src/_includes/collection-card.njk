@@ -1,0 +1,14 @@
+<article class="collection-card">
+  <div class="collection-card__topline">
+    <span class="collection-card__kind">{{ kind }}</span>
+    {% if item.data.status %}<span class="status">{{ item.data.status }}</span>{% endif %}
+  </div>
+  <h3><a href="{{ item.url }}">{{ item.data.title }}</a></h3>
+  {% if item.data.summary %}<p>{{ item.data.summary }}</p>{% elif item.data.description %}<p>{{ item.data.description }}</p>{% endif %}
+  {% if item.data.technologies %}
+    <div class="tag-row">
+      {% for technology in item.data.technologies %}<span class="tag">{{ technology }}</span>{% endfor %}
+    </div>
+  {% endif %}
+  <a class="card-link" href="{{ item.url }}" aria-label="Open {{ item.data.title }}">Explore <span aria-hidden="true">→</span></a>
+</article>

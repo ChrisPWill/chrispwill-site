@@ -1,0 +1,21 @@
+---
+layout: layout.njk
+title: Lab
+eyebrow: "$ ls lab/"
+description: Projects, experiments and things in progress.
+permalink: /lab/
+---
+{% if collections.lab.length %}
+  <div class="card-grid">
+    {% for item in collections.lab %}
+      {% set kind = "Lab" %}
+      {% include "collection-card.njk" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state empty-state--large">
+    <p class="eyebrow">// Content scaffold ready</p>
+    <h2>Projects will live here.</h2>
+    <p>The Lab is wired up for structured project entries, but the project content itself is intentionally left for a later pass.</p>
+  </div>
+{% endif %}

@@ -1,0 +1,22 @@
+---
+layout: layout.njk
+title: Work
+eyebrow: "$ ls work/"
+description: Engineering case studies and selected professional work.
+permalink: /work/
+---
+{% if collections.work.length %}
+  <div class="card-grid">
+    {% for item in collections.work %}
+      {% set kind = "Work" %}
+      {% include "collection-card.njk" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state empty-state--large">
+    <p class="eyebrow">// Content scaffold ready</p>
+    <h2>Case studies will live here.</h2>
+    <p>The design and collection are in place; individual work stories can be added separately without changing the site structure.</p>
+    <a href="/resume/">View résumé instead →</a>
+  </div>
+{% endif %}
