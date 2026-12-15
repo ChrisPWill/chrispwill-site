@@ -1,0 +1,75 @@
+{
+  "revision": "624cebc9",
+  "pages": [
+    {
+      "url": "/",
+      "desktop": "home-624cebc9-desktop.png",
+      "mobile": "home-624cebc9-mobile.png"
+    },
+    {
+      "url": "/work/",
+      "desktop": "work-624cebc9-desktop.png",
+      "mobile": "work-624cebc9-mobile.png"
+    },
+    {
+      "url": "/lab/",
+      "desktop": "lab-624cebc9-desktop.png",
+      "mobile": "lab-624cebc9-mobile.png"
+    },
+    {
+      "url": "/posts/",
+      "desktop": "posts-624cebc9-desktop.png",
+      "mobile": "posts-624cebc9-mobile.png"
+    },
+    {
+      "url": "/about/",
+      "desktop": "about-624cebc9-desktop.png",
+      "mobile": "about-624cebc9-mobile.png"
+    },
+    {
+      "url": "/resume/",
+      "desktop": "resume-624cebc9-desktop.png",
+      "mobile": "resume-624cebc9-mobile.png"
+    },
+    {
+      "url": "/lab/autocraft/",
+      "desktop": "lab-autocraft-624cebc9-desktop.png",
+      "mobile": "lab-autocraft-624cebc9-mobile.png"
+    },
+    {
+      "url": "/lab/language-learning-system/",
+      "desktop": "lab-language-learning-system-624cebc9-desktop.png",
+      "mobile": "lab-language-learning-system-624cebc9-mobile.png"
+    },
+    {
+      "url": "/lab/lore/",
+      "desktop": "lab-lore-624cebc9-desktop.png",
+      "mobile": "lab-lore-624cebc9-mobile.png"
+    },
+    {
+      "url": "/posts/2026-02-13-fresh-beginnings/",
+      "desktop": "posts-2026-02-13-fresh-beginnings-624cebc9-desktop.png",
+      "mobile": "posts-2026-02-13-fresh-beginnings-624cebc9-mobile.png"
+    },
+    {
+      "url": "/work/forge-app-discovery-dynamodb/",
+      "desktop": "work-forge-app-discovery-dynamodb-624cebc9-desktop.png",
+      "mobile": "work-forge-app-discovery-dynamodb-624cebc9-mobile.png"
+    },
+    {
+      "url": "/work/forge-tenant-isolation/",
+      "desktop": "work-forge-tenant-isolation-624cebc9-desktop.png",
+      "mobile": "work-forge-tenant-isolation-624cebc9-mobile.png"
+    },
+    {
+      "url": "/work/sequence/",
+      "desktop": "work-sequence-624cebc9-desktop.png",
+      "mobile": "work-sequence-624cebc9-mobile.png"
+    },
+    {
+      "url": "/work/temporal-deployment-orchestration/",
+      "desktop": "work-temporal-deployment-orchestration-624cebc9-desktop.png",
+      "mobile": "work-temporal-deployment-orchestration-624cebc9-mobile.png"
+    }
+  ]
+}
