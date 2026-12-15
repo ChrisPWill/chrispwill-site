@@ -1,39 +1,84 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="utf-8">
-    <title>{{ title }}</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; line-height: 1.5; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0d111b">
+    <meta name="description" content="{{ description or 'Chris Williams — senior software engineer.' }}">
+    <title>{% if page.url == '/' %}Chris Williams{% else %}{{ title }} · Chris Williams{% endif %}</title>
     <link rel="stylesheet" href="/css/style.css?v={{ buildTime }}">
+    <script defer src="/js/site.js?v={{ buildTime }}"></script>
   </head>
   <body>
-    <nav class="site-nav">
-      <div class="nav-container">
-        <div class="nav-header">
-          <a href="/" class="nav-logo">~/chrispwill</a>
-          <button class="nav-toggle" id="js-nav-toggle" aria-label="Toggle menu">
-            <span class="hamburger"></span>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <div class="site-header__brand-row">
+          <a href="/" class="site-logo" aria-label="Chris Williams home">
+            <span aria-hidden="true">~/</span><strong>chrispwill</strong>
+          </a>
+          <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="primary-nav">
+            Menu
           </button>
         </div>
-        <div class="nav-links" id="js-nav-links">
-          <a href="/about/" class="{{ 'active' if page.url == '/about/' }}">about_and_resume</a>
-          <a href="/posts/" class="{{ 'active' if '/posts' in page.url }}">blog</a>
-          <a href="https://github.com/ChrisPWill" target="_blank" rel="noopener">github</a>
+
+        <nav class="site-nav" id="primary-nav" data-nav aria-label="Primary navigation">
+          <a href="/work/" class="{{ 'active' if '/work/' in page.url }}">Work</a>
+          <a href="/lab/" class="{{ 'active' if '/lab/' in page.url }}">Lab</a>
+          <a href="/posts/" class="{{ 'active' if '/posts/' in page.url }}">Writing</a>
+          <a href="/about/" class="{{ 'active' if '/about/' in page.url or '/resume/' in page.url }}">About</a>
+        </nav>
+
+        <div class="site-actions">
+          <button class="command-trigger" type="button" data-command-trigger aria-label="Search and navigate">
+            <span>Search</span>
+            <kbd>⌘ K</kbd>
+          </button>
+          <a class="icon-link" href="https://github.com/ChrisPWill" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
-    </nav>
+    </header>
 
-    <script>
-      document.getElementById('js-nav-toggle').addEventListener('click', function() {
-        document.getElementById('js-nav-links').classList.toggle('open');
-      });
-    </script>
-    <h1 class="title">{{ title }}</h1>
-    <main>
+    <main id="main" class="site-main {{ pageClass or '' }}">
+      {% if showTitle != false %}
+        <header class="page-header">
+          {% if eyebrow %}<p class="eyebrow">{{ eyebrow }}</p>{% endif %}
+          <h1>{{ title }}</h1>
+          {% if description %}<p class="page-description">{{ description }}</p>{% endif %}
+        </header>
+      {% endif %}
       {{ content | safe }}
     </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <a href="/" class="site-footer__brand">~/chrispwill</a>
+        <p>Built with Eleventy.</p>
+        <div class="site-footer__links">
+          <a href="https://github.com/ChrisPWill" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/ChrisPWill/chrispwill-site" target="_blank" rel="noopener noreferrer">Source</a>
+        </div>
+      </div>
+    </footer>
+
+    <div class="command-backdrop" data-command-palette hidden>
+      <section class="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-title">
+        <div class="command-search">
+          <span aria-hidden="true">⌕</span>
+          <label id="command-title" class="visually-hidden" for="command-input">Search the site</label>
+          <input id="command-input" data-command-input type="search" autocomplete="off" placeholder="Search work, projects, writing…">
+          <kbd>Esc</kbd>
+        </div>
+        <div class="command-results" data-command-results aria-live="polite"></div>
+        <footer class="command-footer">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+        </footer>
+      </section>
+    </div>
+
+    <script id="site-search-data" type="application/json">{{ collections.all | searchEntries | json | safe }}</script>
   </body>
 </html>

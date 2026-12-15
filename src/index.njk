@@ -1,12 +1,115 @@
 ---
 layout: layout.njk
 title: Chris Williams
+description: Senior Software Engineer at Atlassian.
+pageClass: home
+showTitle: false
 ---
-<p>Senior Software Engineer at 󰠄 Atlassian. Read more <a href="/about">about me here.</a></p>
+<section class="hero">
+  <div class="hero__copy">
+    <p class="eyebrow"><span class="prompt">$</span> whoami</p>
+    <h1>Chris Williams</h1>
+    <p class="hero__lead">Senior Software Engineer at Atlassian.</p>
+    <div class="hero__actions">
+      <a class="button button--primary" href="/about/">About me <span aria-hidden="true">→</span></a>
+      <button class="button button--secondary" type="button" data-command-trigger>
+        Search the site <kbd>⌘ K</kbd>
+      </button>
+    </div>
+  </div>
+  <div class="hero__visual" aria-hidden="true">
+    <div class="signal signal--one"></div>
+    <div class="signal signal--two"></div>
+    <div class="signal signal--three"></div>
+    <div class="hero__terminal">
+      <span class="terminal-dot"></span>
+      <span>work/</span>
+      <span>lab/</span>
+      <span>writing/</span>
+    </div>
+  </div>
+</section>
 
-<h3>Recent Posts</h3>
-{# Only show the latest 3 posts on the home page #}
-{% set postslist = collections.posts.slice(0, 3) %}
-{% include "postlist.njk" %}
+{% if collections.work.length %}
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">// Selected engineering work</p>
+      <h2>Work</h2>
+    </div>
+    <a href="/work/">View all work →</a>
+  </div>
+  <div class="card-grid">
+    {% for item in collections.work.slice(0, 3) %}
+      {% set kind = "Work" %}
+      {% include "collection-card.njk" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
-<p><a href="/posts/">View all posts →</a></p>
+<div class="home-split">
+  {% if collections.lab.length %}
+  <section class="section section--compact">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">// Currently in the lab</p>
+        <h2>Lab</h2>
+      </div>
+      <a href="/lab/">View all →</a>
+    </div>
+    <div class="stack-list">
+      {% for item in collections.lab.slice(0, 4) %}
+        <a class="stack-item" href="{{ item.url }}">
+          <div>
+            <strong>{{ item.data.title }}</strong>
+            {% if item.data.summary %}<span>{{ item.data.summary }}</span>{% endif %}
+          </div>
+          <span aria-hidden="true">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section section--compact">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">// Recent writing</p>
+        <h2>Writing</h2>
+      </div>
+      <a href="/posts/">View all →</a>
+    </div>
+    {% set postslist = collections.posts.slice(0, 3) %}
+    {% include "postlist.njk" %}
+  </section>
+</div>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">// Explore</p>
+      <h2>Go deeper</h2>
+    </div>
+  </div>
+  <div class="route-grid">
+    <a class="route-card" href="/work/">
+      <span class="route-card__index">01</span>
+      <strong>Work</strong>
+      <span>Engineering case studies and professional experience.</span>
+      <span class="route-card__arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="route-card" href="/lab/">
+      <span class="route-card__index">02</span>
+      <strong>Lab</strong>
+      <span>Projects, experiments and things in progress.</span>
+      <span class="route-card__arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="route-card" href="/about/">
+      <span class="route-card__index">03</span>
+      <strong>About</strong>
+      <span>Background, experience and résumé.</span>
+      <span class="route-card__arrow" aria-hidden="true">↗</span>
+    </a>
+  </div>
+</section>

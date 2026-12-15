@@ -1,17 +1,27 @@
 ---
 layout: layout.njk
+pageClass: article-page
 ---
-<article>
-  <header>
+<article class="article">
+  <header class="article-header">
     {% if not published %}
-      <h4>🚧 Set `published: true` in frontmatter to publish 🚧</h4>
+      <p class="draft-notice">Draft — set <code>published: true</code> to publish.</p>
     {% endif %}
-    <time datetime="{{ page.date }}">{{ page.date | readableDate }}</time>
+    <div class="article-meta">
+      <time datetime="{{ page.date }}">{{ page.date | readableDate }}</time>
+      <span>{{ content | readingTime }}</span>
+    </div>
   </header>
-  
-  <div class="content">
+
+  <div class="prose">
     {{ content | safe }}
   </div>
 
-  <p><em>Tags: {{ tags }}</em></p>
+  {% if tags %}
+    <footer class="article-footer">
+      {% for tag in tags %}
+        {% if tag != 'posts' %}<span class="tag">{{ tag }}</span>{% endif %}
+      {% endfor %}
+    </footer>
+  {% endif %}
 </article>
