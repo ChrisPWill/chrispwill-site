@@ -6,6 +6,9 @@ description: Projects, experiments and things in progress.
 permalink: /lab/
 ---
 {% if collections.lab.length %}
+  <div class="collection-intro">
+    <p>The Lab is for active projects, experiments, prototypes and finished explorations. Entries can stay lightweight or grow into deep technical write-ups.</p>
+  </div>
   <div class="card-grid">
     {% for item in collections.lab %}
       {% set kind = "Lab" %}
@@ -16,6 +19,6 @@ permalink: /lab/
   <div class="empty-state empty-state--large">
     <p class="eyebrow">// Content scaffold ready</p>
     <h2>Projects will live here.</h2>
-    <p>The Lab is wired up for structured project entries, but the project content itself is intentionally left for a later pass.</p>
+    <p>Draft Lab entries are intentionally hidden from production until their prose and metadata are ready.</p>
   </div>
 {% endif %}

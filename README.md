@@ -16,32 +16,16 @@ deno task build
 
 ## Site structure
 
-The site is intentionally static-first. Eleventy renders the main experience; `src/js/site.js` progressively enhances it with the command palette, keyboard navigation and mobile navigation.
+The site is static-first. Eleventy renders the main experience; small client-side enhancements provide command-palette search, keyboard navigation, mobile navigation, and Mermaid rendering when a page contains a diagram.
 
-The redesign separates content into a few clear surfaces:
-
-- `src/posts/*.md` — published writing.
+- `src/posts/*.md` — writing.
 - `src/work/*.md` — engineering case studies.
 - `src/lab/*.md` — projects and experiments.
-- `src/about.md` — short personal introduction.
+- `src/about.md` — personal introduction.
 - `src/resume.md` — detailed résumé.
 
-Work and Lab are wired up but intentionally contain no generated entries yet. Adding those entries is a separate content pass.
+Work and Lab content is validated during development/PR builds and is derived automatically into indexes, homepage sections, search, and related-content suggestions.
 
-A future Work entry can use frontmatter such as:
+See [docs/content-model.md](docs/content-model.md) for the Work/Lab authoring contract.
 
-```yaml
----
-title: Example
-tags: ["work"]
-summary: Short summary.
-technologies: ["Example"]
-status: Shipped
-order: 1
-layout: layout.njk
----
-```
-
-Lab entries follow the same shape with `tags: ["lab"]`.
-
-The command palette automatically indexes rendered pages and structured content. Open it with `Cmd+K` / `Ctrl+K`.
+The command palette opens with `Cmd+K` / `Ctrl+K`.

@@ -14,9 +14,13 @@ pageClass: resume-page
 
 ## Work Experience
 
-### Senior Software Engineer @ Atlassian (Apr 2020 -> Today)
+### Senior Software Engineer @ Sequence (Jul 2026 -> Today)
 
-I currently work within the Ecosystem Deployments team at [Atlassian](https://www.atlassian.com). We own the experience of deploying [Forge](https://developer.atlassian.com/platform/forge/) apps - the in-product app experience for third-party developers and internal integrations. As part of the role, I've:
+I joined Sequence in July 2026 as a Senior Software Engineer.
+
+### Senior Software Engineer @ Atlassian (Apr 2020 -> Jul 2026)
+
+I worked within the Ecosystem Deployments team at [Atlassian](https://www.atlassian.com). We own the experience of deploying [Forge](https://developer.atlassian.com/platform/forge/) apps - the in-product app experience for third-party developers and internal integrations. As part of the role, I've:
 
 * Led a 5-engineer team through a 6-month migration to deploy customer applications in a tenant-isolated fashion, establishing the foundation for a cell-based architecture and unblocking adoption for Atlassian's largest enterprise customers.
 * Architected and demonstrated a migration path for deployment infrastructure to Temporal, ensuring durable, observable execution and defining a core part of the team's technical roadmap for 2026.
