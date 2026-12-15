@@ -1,0 +1,40 @@
+{
+  "revision": "1f808620",
+  "pages": [
+    {
+      "url": "/",
+      "desktop": "home-1f808620-desktop.png",
+      "mobile": "home-1f808620-mobile.png"
+    },
+    {
+      "url": "/work/",
+      "desktop": "work-1f808620-desktop.png",
+      "mobile": "work-1f808620-mobile.png"
+    },
+    {
+      "url": "/lab/",
+      "desktop": "lab-1f808620-desktop.png",
+      "mobile": "lab-1f808620-mobile.png"
+    },
+    {
+      "url": "/posts/",
+      "desktop": "posts-1f808620-desktop.png",
+      "mobile": "posts-1f808620-mobile.png"
+    },
+    {
+      "url": "/about/",
+      "desktop": "about-1f808620-desktop.png",
+      "mobile": "about-1f808620-mobile.png"
+    },
+    {
+      "url": "/resume/",
+      "desktop": "resume-1f808620-desktop.png",
+      "mobile": "resume-1f808620-mobile.png"
+    },
+    {
+      "url": "/posts/2026-02-13-fresh-beginnings/",
+      "desktop": "posts-2026-02-13-fresh-beginnings-1f808620-desktop.png",
+      "mobile": "posts-2026-02-13-fresh-beginnings-1f808620-mobile.png"
+    }
+  ]
+}
