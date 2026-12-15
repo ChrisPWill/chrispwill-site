@@ -7,7 +7,7 @@ description: A little about me, how I work, and the tools I enjoy using.
 
 <div class="prose">
 
-Hey there! I'm Chris Williams. I'm a senior software engineer working for 󰠄 Atlassian. I 󰋑 love  Neovim and  NixOS.
+Hey there! I'm Chris Williams. I'm a senior software engineer working at Sequence, where I joined in July 2026. Before that I spent more than six years at 󰠄 Atlassian. I 󰋑 love  Neovim and  NixOS.
 
 Language-wise, I've got strong recent experience in  NodeJS and  Typescript on the backend, and I've also professionally used  Python,  C#,  Java and more.
 
