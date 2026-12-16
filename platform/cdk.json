@@ -1,0 +1,9 @@
+{
+  "app": "npx tsx bin/platform.ts",
+  "context": {
+    "region": "eu-west-2",
+    "domainName": "app.chrispwill.com",
+    "rpId": "chrispwill.com",
+    "githubRepo": "ChrisPWill/chrispwill-site"
+  }
+}

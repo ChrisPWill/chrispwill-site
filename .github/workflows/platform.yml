@@ -1,0 +1,71 @@
+name: Platform (app.chrispwill.com)
+
+on:
+  pull_request:
+    paths:
+      - "platform/**"
+      - ".github/workflows/platform.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "platform/**"
+      - ".github/workflows/platform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: platform
+
+jobs:
+  check:
+    name: Typecheck, test and synth
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx cdk synth -q
+        env:
+          CDK_DEFAULT_ACCOUNT: "123456789012"
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    concurrency: platform-deploy
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_ROLE: ${{ secrets.AWS_PLATFORM_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Skip until the deploy role is set up
+        if: env.DEPLOY_ROLE == ''
+        working-directory: .
+        run: echo "AWS_PLATFORM_DEPLOY_ROLE_ARN is not set; see platform/README.md. Skipping deploy."
+      - uses: actions/checkout@v4
+        if: env.DEPLOY_ROLE != ''
+      - uses: actions/setup-node@v4
+        if: env.DEPLOY_ROLE != ''
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.DEPLOY_ROLE != ''
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE }}
+          aws-region: eu-west-2
+      - if: env.DEPLOY_ROLE != ''
+        run: npm ci && npx cdk deploy --require-approval never

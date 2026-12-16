@@ -45,3 +45,7 @@ layout: layout.njk
 Lab entries follow the same shape with `tags: ["lab"]`.
 
 The command palette automatically indexes rendered pages and structured content. Open it with `Cmd+K` / `Ctrl+K`.
+
+## Platform (app.chrispwill.com)
+
+`platform/` holds the logged-in side of the site: an AWS backend with Google and passkey sign-in, where mini-apps will live. It deploys separately from the static site. See [platform/README.md](platform/README.md).
