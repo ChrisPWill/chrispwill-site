@@ -10,7 +10,8 @@ signed-in people granted it get through. Your code receives who they are at
 1. Copy this folder into a new private repo.
 2. In `cdk.json`, set `appId` (lower-case letters, digits, dashes), `appName`
    and `appDescription`. In `package.json`, set `name`.
-3. `npm install`, then `npx cdk synth` to check it builds.
+3. `npm install` (commit the `package-lock.json` it makes, which CI needs), then
+   `npx cdk synth` to check it builds.
 4. Let the repo deploy: in chrispwill-site, add `"<owner>/<repo>"` to
    `githubAppRepos` in `platform/cdk.json` and merge. Then add the same
    `AWS_PLATFORM_DEPLOY_ROLE_ARN` secret to this repo.
