@@ -1,0 +1,32 @@
+{
+  "name": "chrispwill-platform",
+  "private": true,
+  "type": "module",
+  "description": "Backend for app.chrispwill.com: login (Google + passkeys) and, later, mini-apps.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy",
+    "invite": "tsx scripts/invite.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1192.0",
+    "@aws-sdk/client-secrets-manager": "^3.1192.0",
+    "@aws-sdk/lib-dynamodb": "^3.1192.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "arctic": "^3.7.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1192.0",
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1151.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
