@@ -1,3 +1,4 @@
+import type { AppInfo } from "./apps.ts";
 import type { Passkey, User } from "./store.ts";
 
 // Server-rendered pages. Colours follow the main site's palette.
@@ -29,6 +30,7 @@ p { margin:.5rem 0 1rem; }
 ul { list-style:none; padding:0; margin:.5rem 0 1rem; }
 li { padding:.5rem .75rem; border:1px solid var(--border); border-radius:10px; margin:.4rem 0; font-size:.9rem; }
 li small { display:block; color:var(--muted); }
+li a { color:var(--text); font-weight:600; text-decoration:none; } li a:hover { color:var(--purple); }
 .ok { color:var(--green); } .err { color:var(--red); }
 #status:empty { display:none; }
 `;
@@ -95,7 +97,12 @@ export function signInPage(nonce: string) {
   );
 }
 
-export function homePage(nonce: string, user: User, passkeys: Passkey[]) {
+export function homePage(nonce: string, user: User, passkeys: Passkey[], apps: AppInfo[] = []) {
+  const appList = apps.length
+    ? `<ul>${apps
+        .map((a) => `<li><a href="/apps/${esc(a.appId)}">${esc(a.name)}</a>${a.description ? `<small>${esc(a.description)}</small>` : ""}</li>`)
+        .join("")}</ul>`
+    : `<p>No apps yet.</p>`;
   const date = (iso?: string) => (iso ? iso.slice(0, 10) : "never");
   const list = passkeys.length
     ? `<ul>${passkeys
@@ -108,6 +115,8 @@ export function homePage(nonce: string, user: User, passkeys: Passkey[]) {
     `<p class="eyebrow">app.chrispwill.com</p>
 <h1>Signed in as ${esc(user.name ?? user.email)}</h1>
 <p>${esc(user.email)}</p>
+<h2 class="eyebrow">Apps</h2>
+${appList}
 <h2 class="eyebrow">Passkeys</h2>
 ${list}
 <button class="btn primary" id="passkey-add" type="button">Add a passkey on this device</button>

@@ -7,6 +7,7 @@ export class MemoryStore implements Store {
   passkeys = new Map<string, Passkey>();
   sessions = new Map<string, Session>();
   flows = new Map<string, Flow>();
+  access = new Map<string, Set<string>>();
 
   async createUser(user: User) {
     if (this.emails.has(user.email)) throw new ConflictError("already invited");
@@ -57,6 +58,16 @@ export class MemoryStore implements Store {
   }
   async deleteSession(h: string) {
     this.sessions.delete(h);
+  }
+  async grantAccess(userId: string, appId: string) {
+    if (!this.access.has(userId)) this.access.set(userId, new Set());
+    this.access.get(userId)!.add(appId);
+  }
+  async revokeAccess(userId: string, appId: string) {
+    this.access.get(userId)?.delete(appId);
+  }
+  async listAccess(userId: string) {
+    return [...(this.access.get(userId) ?? [])].sort();
   }
   async putFlow(id: string, f: Flow) {
     this.flows.set(id, { ...f });

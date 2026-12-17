@@ -1,18 +1,35 @@
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
-import { HttpApi, DomainName } from "aws-cdk-lib/aws-apigatewayv2";
+import { CfnAuthorizer, DomainName, HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { Certificate, CertificateValidation } from "aws-cdk-lib/aws-certificatemanager";
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import * as iam from "aws-cdk-lib/aws-iam";
-import { Architecture, Runtime } from "aws-cdk-lib/aws-lambda";
+import { Architecture, Runtime, type FunctionProps } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { StringParameter } from "aws-cdk-lib/aws-ssm";
+import { PLATFORM_PARAMS } from "./platform-app.ts";
 import type { Construct } from "constructs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+const COMMON_FN = {
+  runtime: Runtime.NODEJS_24_X,
+  architecture: Architecture.ARM_64,
+  memorySize: 512,
+  timeout: Duration.seconds(10),
+} satisfies Partial<FunctionProps>;
+
+const BUNDLING = {
+  format: OutputFormat.ESM,
+  target: "node24",
+  minify: true,
+  sourceMap: true,
+  banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+};
 
 export interface PlatformStackProps extends StackProps {
   /** Where the login service is served, e.g. app.chrispwill.com. */
@@ -21,6 +38,8 @@ export interface PlatformStackProps extends StackProps {
   rpId: string;
   /** owner/name of the GitHub repo allowed to deploy this stack, or undefined for no CI role. */
   githubRepo?: string;
+  /** More owner/name repos (e.g. private app repos) whose master branch may deploy with the same role. */
+  githubAppRepos?: string[];
   /** ARN of an existing GitHub OIDC provider in the account; one is created when omitted. */
   githubOidcProviderArn?: string;
 }
@@ -58,11 +77,16 @@ export class PlatformStack extends Stack {
         TABLE_NAME: table.tableName,
         GOOGLE_SECRET_ARN: googleSecret.secretArn,
       },
-      bundling: { format: OutputFormat.ESM, target: "node24", minify: true, sourceMap: true,
-        banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);" },
+      bundling: BUNDLING,
     });
     table.grantReadWriteData(authFn);
     googleSecret.grantRead(authFn);
+    authFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["ssm:GetParametersByPath"],
+        resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${PLATFORM_PARAMS.appsPath.replace(/\/$/, "")}`],
+      }),
+    );
 
     // The certificate waits on a DNS record in Cloudflare; see platform/README.md.
     const certificate = new Certificate(this, "Certificate", {
@@ -76,6 +100,36 @@ export class PlatformStack extends Stack {
       defaultDomainMapping: { domainName: domain },
       disableExecuteApiEndpoint: true,
     });
+    // Guards every /apps/<appId>/ route: signed in, and granted that app.
+    const authorizerFn = new NodejsFunction(this, "AppsAuthorizerFunction", {
+      entry: path.join(here, "../auth/authorizer-lambda.ts"),
+      handler: "handler",
+      ...COMMON_FN,
+      logGroup: new LogGroup(this, "AuthorizerLogs", { retention: RetentionDays.THREE_MONTHS }),
+      environment: { TABLE_NAME: table.tableName },
+      bundling: BUNDLING,
+    });
+    table.grantReadData(authorizerFn);
+    const authorizer = new CfnAuthorizer(this, "AppsAuthorizer", {
+      apiId: api.apiId,
+      name: "apps-session",
+      authorizerType: "REQUEST",
+      authorizerUri: `arn:${this.partition}:apigateway:${this.region}:lambda:path/2015-03-31/functions/${authorizerFn.functionArn}/invocations`,
+      authorizerPayloadFormatVersion: "2.0",
+      enableSimpleResponses: true,
+      identitySource: ["$request.header.Cookie"],
+      // No caching, so signing out or revoking a grant takes effect at once.
+      authorizerResultTtlInSeconds: 0,
+    });
+    authorizerFn.addPermission("ApiInvoke", {
+      principal: new iam.ServicePrincipal("apigateway.amazonaws.com"),
+      sourceArn: `arn:${this.partition}:execute-api:${this.region}:${this.account}:${api.apiId}/authorizers/${authorizer.ref}`,
+    });
+
+    // Where app stacks (in this repo or another) find the API and the authorizer.
+    new StringParameter(this, "HttpApiIdParam", { parameterName: PLATFORM_PARAMS.httpApiId, stringValue: api.apiId });
+    new StringParameter(this, "AuthorizerIdParam", { parameterName: PLATFORM_PARAMS.authorizerId, stringValue: authorizer.ref });
+
     const stage = api.defaultStage!.node.defaultChild as import("aws-cdk-lib/aws-apigatewayv2").CfnStage;
     stage.defaultRouteSettings = { throttlingBurstLimit: 50, throttlingRateLimit: 20 };
 
@@ -87,11 +141,13 @@ export class PlatformStack extends Stack {
     new CfnOutput(this, "TableName", { value: table.tableName });
     new CfnOutput(this, "GoogleRedirectUri", { value: `https://${props.domainName}/auth/google/callback` });
 
-    if (props.githubRepo) this.addGithubDeployRole(props.githubRepo, props.githubOidcProviderArn);
+    if (props.githubRepo) {
+      this.addGithubDeployRole([props.githubRepo, ...(props.githubAppRepos ?? [])], props.githubOidcProviderArn);
+    }
   }
 
   /** Lets GitHub Actions on master deploy this stack, with no long-lived AWS keys. */
-  private addGithubDeployRole(repo: string, providerArn?: string) {
+  private addGithubDeployRole(repos: string[], providerArn?: string) {
     const provider = providerArn
       ? iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(this, "GithubOidc", providerArn)
       : new iam.OpenIdConnectProvider(this, "GithubOidc", {
@@ -99,12 +155,12 @@ export class PlatformStack extends Stack {
           clientIds: ["sts.amazonaws.com"],
         });
     const role = new iam.Role(this, "GithubDeployRole", {
-      description: `Deploys the platform stack from ${repo} master`,
+      description: `Deploys platform and app stacks from master of ${repos.join(", ")}`.slice(0, 1000),
       maxSessionDuration: Duration.hours(1),
       assumedBy: new iam.WebIdentityPrincipal(provider.openIdConnectProviderArn, {
         StringEquals: {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": `repo:${repo}:ref:refs/heads/master`,
+          "token.actions.githubusercontent.com:sub": repos.map((r) => `repo:${r}:ref:refs/heads/master`),
         },
       }),
     });

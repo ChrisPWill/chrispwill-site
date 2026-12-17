@@ -59,11 +59,20 @@ let store: MemoryStore;
 let google: FakeGoogle;
 let browser: Browser;
 let app: (r: Req) => Promise<Res>;
+const registry = {
+  apps: [
+    { appId: "hello", name: "Hello" },
+    { appId: "shopping", name: "Shopping list" },
+  ],
+  async list() {
+    return this.apps;
+  },
+};
 
 beforeEach(async () => {
   store = new MemoryStore();
   google = new FakeGoogle();
-  app = createApp({ store, google, config: { origin: ORIGIN, rpId: RP_ID, rpName: "test" }, log: () => {} });
+  app = createApp({ store, google, apps: registry, config: { origin: ORIGIN, rpId: RP_ID, rpName: "test" }, log: () => {} });
   browser = new Browser(app);
   await store.createUser({ userId: "u-1", email: "chris@example.com", createdAt: "2026-01-01T00:00:00Z" });
 });
@@ -194,6 +203,24 @@ describe("passkeys", () => {
 
   it("requires a session to add a passkey", async () => {
     expect((await browser.post("/auth/passkey/register/options")).status).toBe(401);
+  });
+});
+
+describe("app list", () => {
+  it("shows only the apps the user was granted", async () => {
+    await store.grantAccess("u-1", "shopping");
+    await browser.googleSignIn();
+    const home = (await browser.get("/")).body;
+    expect(home).toContain('href="/apps/shopping"');
+    expect(home).not.toContain('href="/apps/hello"');
+  });
+
+  it("shows every app to the owner", async () => {
+    await store.grantAccess("u-1", "*");
+    await browser.googleSignIn();
+    const home = (await browser.get("/")).body;
+    expect(home).toContain('href="/apps/shopping"');
+    expect(home).toContain('href="/apps/hello"');
   });
 });
 
