@@ -5,6 +5,6 @@
     "domainName": "app.chrispwill.com",
     "rpId": "chrispwill.com",
     "githubRepo": "ChrisPWill/chrispwill-site",
-    "githubAppRepos": []
+    "githubAppRepos": ["ChrisPWill/pantry-optimiser"]
   }
 }
