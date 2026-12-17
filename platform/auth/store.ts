@@ -52,6 +52,12 @@ export interface Store {
   getSession(tokenHash: string): Promise<Session | null>;
   deleteSession(tokenHash: string): Promise<void>;
 
+  /** Lets a user into an app. appId "*" means every app (the owner). */
+  grantAccess(userId: string, appId: string): Promise<void>;
+  revokeAccess(userId: string, appId: string): Promise<void>;
+  /** App ids the user was granted, possibly including "*". */
+  listAccess(userId: string): Promise<string[]>;
+
   putFlow(flowId: string, flow: Flow): Promise<void>;
   /** Reads and deletes a flow in one step, so it can only be used once. */
   takeFlow(flowId: string): Promise<Flow | null>;

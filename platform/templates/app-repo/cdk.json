@@ -1,0 +1,9 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "context": {
+    "region": "eu-west-2",
+    "appId": "REPLACE-ME",
+    "appName": "Replace me",
+    "appDescription": ""
+  }
+}

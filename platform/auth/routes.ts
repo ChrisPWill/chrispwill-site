@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -9,9 +9,11 @@ import {
 } from "@simplewebauthn/server";
 import { isoBase64URL, isoUint8Array } from "@simplewebauthn/server/helpers";
 import { generateCodeVerifier, generateState } from "arctic";
+import { canUse, type AppRegistry } from "./apps.ts";
 import type { GoogleAuth } from "./google.ts";
 import { hostCookie, html, json, redirect, type Req, type Res } from "./http.ts";
 import { errorPage, homePage, signInPage } from "./pages.ts";
+import { hashToken as hash, SESSION_COOKIE, SESSION_COOKIE_FULL, userFromCookies } from "./sessions.ts";
 import { ConflictError, type Store, type User } from "./store.ts";
 
 export interface Config {
@@ -25,6 +27,7 @@ export interface Config {
 export interface Deps {
   store: Store;
   google: GoogleAuth;
+  apps: AppRegistry;
   config: Config;
   now?: () => number; // ms
   log?: (msg: string, data?: Record<string, unknown>) => void;
@@ -32,26 +35,18 @@ export interface Deps {
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const FLOW_SECONDS = 5 * 60;
-const SESSION_COOKIE = "session";
 const OAUTH_COOKIE = "oauth";
 
 const token = () => isoBase64URL.fromBuffer(randomBytes(32));
-const hash = (s: string) => createHash("sha256").update(s).digest("base64url");
 const nonce = () => randomBytes(16).toString("base64");
 
 export function createApp(deps: Deps) {
-  const { store, google, config } = deps;
+  const { store, google, apps, config } = deps;
   const now = deps.now ?? Date.now;
   const nowSeconds = () => Math.floor(now() / 1000);
   const log = deps.log ?? ((msg, data) => console.log(JSON.stringify({ msg, ...data })));
 
-  async function currentUser(req: Req): Promise<User | null> {
-    const raw = req.cookies[`__Host-${SESSION_COOKIE}`];
-    if (!raw) return null;
-    const session = await store.getSession(hash(raw));
-    if (!session || session.expiresAt <= nowSeconds()) return null;
-    return store.getUser(session.userId);
-  }
+  const currentUser = (req: Req): Promise<User | null> => userFromCookies(store, req.cookies, nowSeconds());
 
   async function startSession(userId: string): Promise<string> {
     const raw = token();
@@ -265,8 +260,16 @@ export function createApp(deps: Deps) {
       case "GET /": {
         const user = await currentUser(req);
         if (!user) return page(200, (n) => signInPage(n));
-        const passkeys = await store.listPasskeys(user.userId);
-        return page(200, (n) => homePage(n, user, passkeys));
+        const [passkeys, grants, allApps] = await Promise.all([
+          store.listPasskeys(user.userId),
+          store.listAccess(user.userId),
+          apps.list().catch((e) => {
+            log("app registry unavailable", { error: String(e) });
+            return [];
+          }),
+        ]);
+        const myApps = allApps.filter((a) => canUse(grants, a.appId));
+        return page(200, (n) => homePage(n, user, passkeys, myApps));
       }
       case "GET /auth/google":
         return googleStart();
@@ -288,7 +291,7 @@ export function createApp(deps: Deps) {
         return route.endsWith("options") ? passkeyRegisterOptions(user) : passkeyRegisterVerify(req, user);
       }
       case "POST /auth/logout": {
-        const raw = req.cookies[`__Host-${SESSION_COOKIE}`];
+        const raw = req.cookies[SESSION_COOKIE_FULL];
         if (raw) await store.deleteSession(hash(raw));
         return redirect("/", [hostCookie(SESSION_COOKIE, "", { maxAge: 0 })]);
       }

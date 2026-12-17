@@ -17,6 +17,7 @@ import { ConflictError, type Flow, type Passkey, type Session, type Store, type 
 //   GOOGLE#<sub>     GOOGLE              Google account -> userId
 //   CRED#<credId>    CRED                passkey (sign-in copy, holds the live counter)
 //   SESSION#<hash>   SESSION             signed-in session, expires via TTL
+//   USER#<userId>    ACCESS#<appId>      user may use that app ("*" = every app)
 //   FLOW#<id>        FLOW                one in-progress sign-in step, expires via TTL
 // "ttl" is the table's TTL attribute; reads also check expiry because TTL deletion is lazy.
 
@@ -182,6 +183,30 @@ export class DynamoStore implements Store {
 
   async deleteSession(tokenHash: string) {
     await this.db.send(new DeleteCommand({ TableName: this.table, Key: { pk: `SESSION#${tokenHash}`, sk: "SESSION" } }));
+  }
+
+  async grantAccess(userId: string, appId: string) {
+    await this.db.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { pk: `USER#${userId}`, sk: `ACCESS#${appId}`, appId, grantedAt: new Date().toISOString() },
+      }),
+    );
+  }
+
+  async revokeAccess(userId: string, appId: string) {
+    await this.db.send(new DeleteCommand({ TableName: this.table, Key: { pk: `USER#${userId}`, sk: `ACCESS#${appId}` } }));
+  }
+
+  async listAccess(userId: string) {
+    const r = await this.db.send(
+      new QueryCommand({
+        TableName: this.table,
+        KeyConditionExpression: "pk = :pk AND begins_with(sk, :sk)",
+        ExpressionAttributeValues: { ":pk": `USER#${userId}`, ":sk": "ACCESS#" },
+      }),
+    );
+    return (r.Items ?? []).map((i) => String(i.appId)).sort();
   }
 
   async putFlow(flowId: string, f: Flow) {

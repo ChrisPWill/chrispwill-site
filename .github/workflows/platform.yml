@@ -68,4 +68,4 @@ jobs:
           role-to-assume: ${{ env.DEPLOY_ROLE }}
           aws-region: eu-west-2
       - if: env.DEPLOY_ROLE != ''
-        run: npm ci && npx cdk deploy --require-approval never
+        run: npm ci && npx cdk deploy --all --require-approval never

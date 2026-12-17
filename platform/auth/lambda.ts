@@ -1,5 +1,6 @@
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
+import { SsmAppRegistry } from "./apps.ts";
 import { DynamoStore } from "./dynamo-store.ts";
 import { ArcticGoogleAuth, type GoogleCredentials } from "./google.ts";
 import { parseCookies, type Req } from "./http.ts";
@@ -33,6 +34,7 @@ function googleCredentials(): Promise<GoogleCredentials> {
 
 const app = createApp({
   store: new DynamoStore(env("TABLE_NAME")),
+  apps: new SsmAppRegistry(),
   google: new ArcticGoogleAuth(googleCredentials, `${origin}/auth/google/callback`),
   config: { origin, rpId: env("RP_ID"), rpName: "chrispwill" },
 });

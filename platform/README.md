@@ -1,7 +1,8 @@
 # Platform: app.chrispwill.com
 
-The logged-in side of chrispwill.com. Step 1 is the login service: sign in with
-Google or a passkey, invite-only, no passwords. Mini-apps plug in later.
+The logged-in side of chrispwill.com: an invite-only login service (Google or
+passkey, no passwords) and a frame that mini-apps plug into, each with its own
+list of who may use it.
 
 ## How it works
 
@@ -19,12 +20,58 @@ Google or a passkey, invite-only, no passwords. Mini-apps plug in later.
   HttpOnly, SameSite=Lax, 30 days). Only a hash of it is stored.
 - Every POST must carry `Origin: https://app.chrispwill.com`.
 
+## Apps
+
+Every app is served at `https://app.chrispwill.com/apps/<appId>` (and
+everything under it) by its own Lambda, in its own CloudFormation stack.
+
+- **Access check:** the platform's authorizer sits in front of every
+  `/apps/<appId>` route. It lets a request through only if the session cookie
+  is valid and the user has been granted that app. It isn't cached, so signing
+  out or revoking takes effect at once. Signed-out requests get a bare 401 or
+  403 from API Gateway, not the sign-in page, so link to apps from the
+  signed-in page.
+- **Who the user is:** the app's handler reads
+  `event.requestContext.authorizer.lambda` → `{ userId, email, name, appId }`.
+  It never handles cookies or logins itself.
+- **Registry:** each app writes `/chrispwill/apps/<appId>` to SSM with its name
+  and description. The signed-in page lists the apps you've been granted.
+- **Building block:** `lib/platform-app.ts` (`PlatformApp`) does the routing,
+  authorizer and registration. It needs only `aws-cdk-lib`, so private repos
+  copy it.
+- **Links:** an app's root is `/apps/<appId>` with no trailing slash. Use
+  absolute paths (`/apps/<appId>/...`) for links and API calls.
+
+### Granting access
+
+```sh
+AWS_REGION=eu-west-2 npm run access -- grant someone@gmail.com shopping
+AWS_REGION=eu-west-2 npm run access -- grant you@gmail.com '*'     # owner: every app
+AWS_REGION=eu-west-2 npm run access -- revoke someone@gmail.com shopping
+AWS_REGION=eu-west-2 npm run access -- list someone@gmail.com
+```
+
+### An app in this repo
+
+1. Write `apps/<appId>/handler.ts` (see `apps/hello/`).
+2. Add a line to `inRepoApps` in `bin/platform.ts`.
+3. Merge to `master`. CI deploys it as stack `ChrispwillApp-<appId>`.
+
+### An app in a private repo
+
+Copy `templates/app-repo/` into a new private repo and follow its README. In
+short: set `appId` in its `cdk.json`, add the repo to `githubAppRepos` in this
+folder's `cdk.json` (which lets its `master` branch use the deploy role), give
+it the same `AWS_PLATFORM_DEPLOY_ROLE_ARN` secret, then push. Its source never
+needs to be in this repo. Note that the deploy role can deploy any stack in
+the account, so only list repos you control.
+
 ## Develop
 
 ```sh
 cd platform
 npm ci
-npm test            # routes, including full passkey ceremonies with a software authenticator
+npm test            # routes (incl. full passkey ceremonies), authorizer, stacks
 npm run typecheck
 npx cdk synth       # CloudFormation into cdk.out/
 ```
@@ -81,4 +128,4 @@ AWS_REGION=eu-west-2 npm run invite -- someone@gmail.com "Their name"
 ```
 
 They sign in with Google the first time and can add a passkey afterwards.
-Per-app access arrives with the app framework in step 3.
+Then grant them apps with `npm run access` (see Apps above).
