@@ -42,6 +42,27 @@ everything under it) by its own Lambda, in its own CloudFormation stack.
 - **Links:** an app's root is `/apps/<appId>` with no trailing slash. Use
   absolute paths (`/apps/<appId>/...`) for links and API calls.
 
+### Private test hosts (Capital)
+
+Capital's source and runtime live in the private personal-apps repository. The
+portal's app list includes Capital for users with the corresponding grant even
+when the test host is offline or has never been configured. Existing Lambda apps
+continue using their original routing.
+
+The test host connects through a private Tailscale Serve HTTPS URL and updates
+the standard SSM parameter `/chrispwill/apps/capital` every 30 seconds. Its
+registration is JSON with `name`, `description`, `kind: "tailnet"`, `url`
+(the exact HTTPS tailnet origin), and a Boolean `healthy`. The registry uses
+SSM's modification time, and a heartbeat expires after two minutes. A failing
+or expired heartbeat replaces the app link with an unavailable reason. No
+request to the private test host is needed to render the portal.
+
+The portal's grant controls visibility. Direct access on the private tailnet is
+enforced by Tailscale policy and Capital's separate synthetic test login and
+app permissions. A client device must be connected to the tailnet. The host
+credential should only be able to update this one parameter. The personal-apps
+security and deployment specification contains the host setup and test contract.
+
 ### Granting access
 
 ```sh
