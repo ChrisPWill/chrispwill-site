@@ -21,6 +21,7 @@ describe("SsmAppRegistry", () => {
     expect(calls[0]!.input.Path).toBe("/chrispwill/apps");
     expect(apps).toEqual([
       { appId: "broken", name: "broken" },
+      { appId: "capital", name: "Capital", description: "Private financial planning (synthetic test data)", tailnet: { healthy: false } },
       { appId: "hello", name: "Hello", description: "Hi" },
     ]);
   });
