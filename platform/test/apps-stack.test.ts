@@ -76,3 +76,13 @@ it("keeps the template's copy of PlatformApp identical", () => {
     readFileSync(new URL("lib/platform-app.ts", here), "utf8"),
   );
 });
+
+it("lets the login function read the app registry path", () => {
+  const t = Template.fromStack(
+    new PlatformStack(new App(), "P2", { env, domainName: "app.chrispwill.com", rpId: "chrispwill.com" }),
+  );
+  const doc = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+  expect(doc).toContain(":parameter/chrispwill/apps\"");
+  expect(doc).toContain(":parameter/chrispwill/apps/*");
+  expect(doc).toContain("ssm:GetParametersByPath");
+});
