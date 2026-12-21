@@ -1,4 +1,4 @@
-import type { AppInfo } from "./apps.ts";
+import { appDestination, type AppInfo } from "./apps.ts";
 import type { Passkey, User } from "./store.ts";
 
 // Server-rendered pages. Colours follow the main site's palette.
@@ -100,7 +100,15 @@ export function signInPage(nonce: string) {
 export function homePage(nonce: string, user: User, passkeys: Passkey[], apps: AppInfo[] = []) {
   const appList = apps.length
     ? `<ul>${apps
-        .map((a) => `<li><a href="/apps/${esc(a.appId)}">${esc(a.name)}</a>${a.description ? `<small>${esc(a.description)}</small>` : ""}</li>`)
+        .map((a) => {
+          const destination = appDestination(a);
+          const title = destination.url
+            ? `<a href="${esc(destination.url)}" rel="noreferrer">${esc(a.name)}</a>`
+            : `<strong>${esc(a.name)}</strong>`;
+          return `<li>${title}${a.description ? `<small>${esc(a.description)}</small>` : ""}
+            ${destination.reason ? `<small class="err">Unavailable · ${esc(destination.reason)}</small>` :
+              a.tailnet ? '<small class="ok">Available · Tailscale required</small>' : ""}</li>`;
+        })
         .join("")}</ul>`
     : `<p>No apps yet.</p>`;
   const date = (iso?: string) => (iso ? iso.slice(0, 10) : "never");
