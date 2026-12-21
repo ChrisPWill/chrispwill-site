@@ -37,7 +37,10 @@ export class SsmAppRegistry implements AppRegistry {
     const apps: AppInfo[] = [];
     let NextToken: string | undefined;
     do {
-      const r = await this.ssm.send(new GetParametersByPathCommand({ Path: APPS_PARAMETER_PATH, NextToken }));
+      // SSM paths are given without a trailing slash; IAM checks this exact path.
+      const r = await this.ssm.send(
+        new GetParametersByPathCommand({ Path: APPS_PARAMETER_PATH.slice(0, -1), Recursive: false, NextToken }),
+      );
       for (const p of r.Parameters ?? []) {
         const appId = p.Name?.slice(APPS_PARAMETER_PATH.length) ?? "";
         if (!APP_ID_PATTERN.test(appId)) continue;

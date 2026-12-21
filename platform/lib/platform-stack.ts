@@ -84,7 +84,11 @@ export class PlatformStack extends Stack {
     authFn.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ["ssm:GetParametersByPath"],
-        resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${PLATFORM_PARAMS.appsPath.replace(/\/$/, "")}`],
+        // The path itself (what GetParametersByPath is authorised against) and the parameters under it.
+        resources: [
+          `arn:aws:ssm:${this.region}:${this.account}:parameter${PLATFORM_PARAMS.appsPath.slice(0, -1)}`,
+          `arn:aws:ssm:${this.region}:${this.account}:parameter${PLATFORM_PARAMS.appsPath}*`,
+        ],
       }),
     );
 
