@@ -35,6 +35,8 @@ jobs:
           nix_path: nixpkgs=channel:nixos-unstable
 
       - name: Build site
+        env:
+          ELEVENTY_ENV: dev
         run: nix develop --command build
 
       - name: Find affected pages

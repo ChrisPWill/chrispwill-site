@@ -1,14 +1,35 @@
 <article class="collection-card">
   <div class="collection-card__topline">
     <span class="collection-card__kind">{{ kind }}</span>
-    {% if item.data.status %}<span class="status">{{ item.data.status }}</span>{% endif %}
+    <div class="collection-card__badges">
+      {% if item.data.draft %}<span class="status status--draft">draft</span>{% endif %}
+      {% if item.data.status %}<span class="status">{{ item.data.status }}</span>{% endif %}
+    </div>
   </div>
+
   <h3><a href="{{ item.url }}">{{ item.data.title }}</a></h3>
+
+  {% if item.data.type == "work" %}
+    <p class="collection-card__meta">{{ item.data.company }}{% if item.data.role %} · {{ item.data.role }}{% endif %}</p>
+  {% elif item.data.type == "lab" and item.data.stage %}
+    <p class="collection-card__meta">{{ item.data.stage }}</p>
+  {% endif %}
+
   {% if item.data.summary %}<p>{{ item.data.summary }}</p>{% elif item.data.description %}<p>{{ item.data.description }}</p>{% endif %}
-  {% if item.data.technologies %}
+
+  {% if item.data.impact and item.data.impact.value %}
+    <p class="collection-card__impact">{{ item.data.impact.value }}</p>
+  {% endif %}
+
+  {% if item.data.technologies and item.data.technologies.length %}
     <div class="tag-row">
       {% for technology in item.data.technologies %}<span class="tag">{{ technology }}</span>{% endfor %}
     </div>
+  {% elif item.data.topics and item.data.topics.length %}
+    <div class="tag-row">
+      {% for topic in item.data.topics %}<span class="tag tag--topic">{{ topic }}</span>{% endfor %}
+    </div>
   {% endif %}
+
   <a class="card-link" href="{{ item.url }}" aria-label="Open {{ item.data.title }}">Explore <span aria-hidden="true">→</span></a>
 </article>

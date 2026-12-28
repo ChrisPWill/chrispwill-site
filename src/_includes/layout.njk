@@ -1,14 +1,16 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0d111b">
-    <meta name="description" content="{{ description or 'Chris Williams — senior software engineer.' }}">
+    <meta name="description" content="{{ description or summary or 'Chris Williams — senior software engineer.' }}">
+    {% if visibility == 'unlisted' or draft %}<meta name="robots" content="noindex, nofollow">{% endif %}
     <title>{% if page.url == '/' %}Chris Williams{% else %}{{ title }} · Chris Williams{% endif %}</title>
     <link rel="stylesheet" href="/css/style.css?v={{ buildTime }}">
     <script defer src="/js/site.js?v={{ buildTime }}"></script>
+    <script type="module" src="/js/diagrams.js?v={{ buildTime }}"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -36,7 +38,7 @@
             <span>Search</span>
             <kbd>⌘ K</kbd>
           </button>
-          <a class="icon-link" href="https://github.com/ChrisPWill" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="icon-link" href="https://github.com/ChrisPWill" target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
     </header>

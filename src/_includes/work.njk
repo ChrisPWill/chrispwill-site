@@ -1,0 +1,41 @@
+---
+layout: layout.njk
+showTitle: false
+pageClass: structured-page work-page
+---
+<article class="structured-entry">
+  <header class="structured-hero">
+    <p class="eyebrow">// Work · {{ company }}</p>
+    <h1>{{ title }}</h1>
+    <p class="structured-hero__summary">{{ summary }}</p>
+
+    <div class="structured-badges">
+      <span class="status">{{ status }}</span>
+      {% if draft %}<span class="status status--draft">draft</span>{% endif %}
+      {% if visibility == "unlisted" %}<span class="status status--muted">unlisted</span>{% endif %}
+      {% if confidentiality != "normal" %}<span class="status status--muted">{{ confidentiality }}</span>{% endif %}
+    </div>
+
+    {% include "structured-meta.njk" %}
+    {% include "structured-links.njk" %}
+
+    {% if confidentiality == "sanitized" %}
+      <p class="confidentiality-note">Some implementation details have been generalized or omitted.</p>
+    {% elif confidentiality == "high-level" %}
+      <p class="confidentiality-note">This case study intentionally stays at a high level because implementation details are not public.</p>
+    {% endif %}
+  </header>
+
+  {% if impact and impact.value %}
+    <aside class="impact-callout">
+      <span>Impact</span>
+      <strong>{{ impact.value }}</strong>
+    </aside>
+  {% endif %}
+
+  <div class="structured-content prose">
+    {{ content | safe }}
+  </div>
+
+  {% include "structured-related.njk" %}
+</article>

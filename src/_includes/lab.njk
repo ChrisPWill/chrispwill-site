@@ -1,0 +1,28 @@
+---
+layout: layout.njk
+showTitle: false
+pageClass: structured-page lab-page
+---
+<article class="structured-entry">
+  <header class="structured-hero">
+    <p class="eyebrow">// Lab · {{ stage }}</p>
+    <h1>{{ title }}</h1>
+    <p class="structured-hero__summary">{{ summary }}</p>
+
+    <div class="structured-badges">
+      <span class="status">{{ status }}</span>
+      <span class="status status--muted">{{ stage }}</span>
+      {% if draft %}<span class="status status--draft">draft</span>{% endif %}
+      {% if visibility == "unlisted" %}<span class="status status--muted">unlisted</span>{% endif %}
+    </div>
+
+    {% include "structured-meta.njk" %}
+    {% include "structured-links.njk" %}
+  </header>
+
+  <div class="structured-content prose">
+    {{ content | safe }}
+  </div>
+
+  {% include "structured-related.njk" %}
+</article>

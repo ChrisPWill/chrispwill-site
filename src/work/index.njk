@@ -6,6 +6,9 @@ description: Engineering case studies and selected professional work.
 permalink: /work/
 ---
 {% if collections.work.length %}
+  <div class="collection-intro">
+    <p>Case studies focus on the problem, constraints, decisions, contribution and outcome rather than turning professional work into a technology checklist.</p>
+  </div>
   <div class="card-grid">
     {% for item in collections.work %}
       {% set kind = "Work" %}
@@ -16,7 +19,7 @@ permalink: /work/
   <div class="empty-state empty-state--large">
     <p class="eyebrow">// Content scaffold ready</p>
     <h2>Case studies will live here.</h2>
-    <p>The design and collection are in place; individual work stories can be added separately without changing the site structure.</p>
+    <p>The content model is ready; draft case studies are only rendered in development and pull-request previews until they are explicitly published.</p>
     <a href="/resume/">View résumé instead →</a>
   </div>
 {% endif %}

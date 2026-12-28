@@ -1,0 +1,36 @@
+<dl class="structured-meta">
+  {% if type == "work" %}
+    <div><dt>Company</dt><dd>{{ company }}</dd></div>
+  {% endif %}
+  {% if role %}
+    <div><dt>Role</dt><dd>{{ role }}</dd></div>
+  {% endif %}
+  <div><dt>Status</dt><dd>{{ status }}</dd></div>
+  {% if type == "lab" and stage %}
+    <div><dt>Stage</dt><dd>{{ stage }}</dd></div>
+  {% endif %}
+  {% if date_started %}
+    <div><dt>Timeline</dt><dd>{{ date_started | dateRange(date_ended, status) }}</dd></div>
+  {% endif %}
+  {% if type == "work" and scope %}
+    <div><dt>Scope</dt><dd>{{ scope }}</dd></div>
+  {% endif %}
+</dl>
+
+{% if technologies and technologies.length %}
+<section class="structured-taxonomy" aria-label="Technologies">
+  <span class="structured-taxonomy__label">Technologies</span>
+  <div class="tag-row">
+    {% for technology in technologies %}<span class="tag">{{ technology }}</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if topics and topics.length %}
+<section class="structured-taxonomy" aria-label="Topics">
+  <span class="structured-taxonomy__label">Topics</span>
+  <div class="tag-row">
+    {% for topic in topics %}<span class="tag tag--topic">{{ topic }}</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
