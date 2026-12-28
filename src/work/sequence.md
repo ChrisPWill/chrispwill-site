@@ -1,10 +1,10 @@
 ---
 layout: work.njk
-title: Senior Software Engineer at Sequence
-summary: Current role at Sequence, where I joined as a Senior Software Engineer in July 2026.
+title: Senior Software Engineer at Sequence (Intuit)
+summary: Current role working on Sequence at Intuit, having joined Sequence in July 2026.
 type: work
 status: ongoing
-company: Sequence
+company: Sequence (Intuit)
 role: Senior Software Engineer
 date_started: "2026-07"
 featured: false
@@ -19,7 +19,7 @@ visibility: public
 
 ## Overview
 
-I joined Sequence in July 2026 as a Senior Software Engineer.
+I joined Sequence in July 2026 as a Senior Software Engineer and now work on Sequence at Intuit.
 
 {% todo "Add a concise description of Sequence and the product/domain you work on." %}
 

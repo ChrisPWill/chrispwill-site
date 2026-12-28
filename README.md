@@ -29,3 +29,7 @@ Work and Lab content is validated during development/PR builds and is derived au
 See [docs/content-model.md](docs/content-model.md) for the Work/Lab authoring contract.
 
 The command palette opens with `Cmd+K` / `Ctrl+K`.
+
+## Platform (app.chrispwill.com)
+
+`platform/` holds the logged-in side of the site: an AWS backend with Google and passkey sign-in, where mini-apps will live. It deploys separately from the static site. See [platform/README.md](platform/README.md).

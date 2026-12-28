@@ -14,9 +14,9 @@ pageClass: resume-page
 
 ## Work Experience
 
-### Senior Software Engineer @ Sequence (Jul 2026 -> Today)
+### Senior Software Engineer @ Sequence (Intuit) (Jul 2026 -> Today)
 
-I joined Sequence in July 2026 as a Senior Software Engineer.
+I joined Sequence in July 2026 as a Senior Software Engineer and now work on Sequence at Intuit.
 
 ### Senior Software Engineer @ Atlassian (Apr 2020 -> Jul 2026)
 
