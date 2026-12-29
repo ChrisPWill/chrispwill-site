@@ -9,10 +9,11 @@ import {
 } from "@simplewebauthn/server";
 import { isoBase64URL, isoUint8Array } from "@simplewebauthn/server/helpers";
 import { generateCodeVerifier, generateState } from "arctic";
-import { canUse, type AppRegistry } from "./apps.ts";
+import { canUse, safeNext, type AppRegistry } from "./apps.ts";
 import type { GoogleAuth } from "./google.ts";
 import { hostCookie, html, json, redirect, type Req, type Res } from "./http.ts";
 import { errorPage, homePage, signInPage } from "./pages.ts";
+import { pwaFile } from "./pwa.ts";
 import { hashToken as hash, SESSION_COOKIE, SESSION_COOKIE_FULL, userFromCookies } from "./sessions.ts";
 import { ConflictError, type Store, type User } from "./store.ts";
 
@@ -69,10 +70,15 @@ export function createApp(deps: Deps) {
 
   // ---- Google ---------------------------------------------------------------
 
-  async function googleStart(): Promise<Res> {
+  async function googleStart(req: Req): Promise<Res> {
     const state = generateState();
     const codeVerifier = generateCodeVerifier();
-    await store.putFlow(state, { kind: "google", codeVerifier, expiresAt: nowSeconds() + FLOW_SECONDS });
+    await store.putFlow(state, {
+      kind: "google",
+      codeVerifier,
+      next: safeNext(req.query.next, config.origin)?.path,
+      expiresAt: nowSeconds() + FLOW_SECONDS,
+    });
     const url = await google.authorizationUrl(state, codeVerifier);
     // Binds the round trip to this browser, so nobody can finish a sign-in they started elsewhere.
     return redirect(url, [hostCookie(OAUTH_COOKIE, state, { maxAge: FLOW_SECONDS })]);
@@ -115,7 +121,7 @@ export function createApp(deps: Deps) {
       user = invited;
     }
     log("signed in", { userId: user.userId, method: "google" });
-    return redirect("/", [clearOauth, await startSession(user.userId)]);
+    return redirect(flow.next ?? "/", [clearOauth, await startSession(user.userId)]);
   }
 
   // ---- Passkeys -------------------------------------------------------------
@@ -259,7 +265,8 @@ export function createApp(deps: Deps) {
     switch (route) {
       case "GET /": {
         const user = await currentUser(req);
-        if (!user) return page(200, (n) => signInPage(n));
+        const next = safeNext(req.query.next, config.origin);
+        if (!user) return page(200, (n) => signInPage(n, next?.path));
         const [passkeys, grants, allApps] = await Promise.all([
           store.listPasskeys(user.userId),
           store.listAccess(user.userId),
@@ -269,10 +276,12 @@ export function createApp(deps: Deps) {
           }),
         ]);
         const myApps = allApps.filter((a) => canUse(grants, a.appId));
-        return page(200, (n) => homePage(n, user, passkeys, myApps));
+        // Signed in, yet an app sent them here. Never bounce straight back: that could loop.
+        const notice = next && !canUse(grants, next.appId) ? "You don't have access to that app." : undefined;
+        return page(200, (n) => homePage(n, user, passkeys, myApps, notice));
       }
       case "GET /auth/google":
-        return googleStart();
+        return googleStart(req);
       case "GET /auth/google/callback":
         return googleCallback(req);
       case "POST /auth/passkey/login/options":
@@ -297,8 +306,11 @@ export function createApp(deps: Deps) {
       }
       case "GET /healthz":
         return json(200, { ok: true });
-      default:
+      default: {
+        const file = req.method === "GET" && req.path.startsWith("/pwa/") ? await pwaFile(req.path, () => apps.list()) : null;
+        if (file) return file;
         return page(404, (n) => errorPage(n, "Page not found."));
+      }
     }
   };
 }

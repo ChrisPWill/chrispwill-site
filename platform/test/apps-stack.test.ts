@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
-import { App } from "aws-cdk-lib";
+import { App, Stack } from "aws-cdk-lib";
+import { Code, Function as Fn, Runtime } from "aws-cdk-lib/aws-lambda";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { InRepoAppStack } from "../lib/in-repo-app-stack.ts";
-import { PLATFORM_PARAMS } from "../lib/platform-app.ts";
+import { PLATFORM_PARAMS, PlatformApp } from "../lib/platform-app.ts";
 import { PlatformStack } from "../lib/platform-stack.ts";
 import { AppStack } from "../templates/app-repo/lib/app-stack.ts";
 
@@ -63,6 +64,28 @@ describe.each([
       Name: "/chrispwill/apps/hello",
       Value: JSON.stringify({ name: "Hello" }),
     });
+  });
+});
+
+describe("an app with its own icon", () => {
+  const make = (icon: string) => {
+    const stack = new Stack(new App(), "I", { env });
+    const handler = new Fn(stack, "F", { runtime: Runtime.NODEJS_24_X, handler: "index.handler", code: Code.fromInline("//") });
+    new PlatformApp(stack, "App", { appId: "hello", name: "Hello", icon, handler });
+    return Template.fromStack(stack);
+  };
+
+  it("opens only that exact path, for GET, to signed-out requests", () => {
+    const t = make("icon.png");
+    const open = Object.values(t.findResources("AWS::ApiGatewayV2::Route"))
+      .filter((r) => r.Properties.AuthorizationType !== "CUSTOM")
+      .map((r) => r.Properties.RouteKey);
+    expect(open).toEqual(["GET /apps/hello/icon.png"]);
+    t.hasResourceProperties("AWS::SSM::Parameter", { Value: JSON.stringify({ name: "Hello", icon: "icon.png" }) });
+  });
+
+  it("rejects anything but a plain file name", () => {
+    for (const bad of ["{proxy+}", "a/b.png", "../x.png", ""]) expect(() => make(bad)).toThrow(/icon/);
   });
 });
 

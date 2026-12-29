@@ -19,4 +19,11 @@ signed-in people granted it get through. Your code receives who they are at
 6. Grant people access from chrispwill-site's `platform/` folder:
    `npm run access -- grant someone@gmail.com <appId>`.
 
+## Installing it as an app
+
+The three tags in the `<head>` in `src/handler.ts` make it installable; put them
+on every page. The icon is generated from the app's name. To use your own, pass
+`icon` to `PlatformApp` in `lib/app-stack.ts` and serve that file from the
+handler; see the comment in `lib/platform-app.ts`.
+
 Keep `lib/platform-app.ts` in step with the copy in chrispwill-site.

@@ -30,6 +30,8 @@ export interface Flow {
   kind: "google" | "passkey-login" | "passkey-register";
   challenge?: string;
   codeVerifier?: string;
+  /** App page to open once signed in. Already checked by safeNext. */
+  next?: string;
   userId?: string;
   expiresAt: number; // epoch seconds
 }

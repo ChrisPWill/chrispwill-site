@@ -24,6 +24,8 @@ export async function handler(
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hello · chrispwill</title>
+<link rel="manifest" href="/pwa/hello/manifest.webmanifest"><meta name="theme-color" content="#0d111b">
+<script src="/pwa/register.js" defer></script>
 <body style="font:16px/1.6 system-ui;background:#0d111b;color:#c4ccda;display:grid;place-items:center;min-height:100vh;margin:0">
 <main><h1 style="color:#f1f4f8">Hello, ${esc(user.name || user.email)}</h1>
 <p>This app lives in the chrispwill-site repo and only lets in people granted <code>${esc(user.appId)}</code>.</p>

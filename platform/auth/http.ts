@@ -15,6 +15,8 @@ export interface Res {
   headers: Record<string, string>;
   cookies: string[];
   body: string;
+  /** Set when body is base64 for a binary file, such as an icon. */
+  base64?: boolean;
 }
 
 export function parseCookies(raw: string[] | string | undefined): Record<string, string> {
@@ -39,7 +41,7 @@ export function hostCookie(name: string, value: string, { maxAge, sameSite = "La
   return `__Host-${name}=${encodeURIComponent(value)}; Path=/; Secure; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAge}`;
 }
 
-const SECURITY_HEADERS = {
+export const SECURITY_HEADERS = {
   "strict-transport-security": "max-age=63072000; includeSubDomains",
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
