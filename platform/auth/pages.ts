@@ -52,7 +52,7 @@ async function signInWithPasskey() {
     const { flowId, options } = await post("/auth/passkey/login/options");
     const cred = await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) });
     await post("/auth/passkey/login/verify", { flowId, response: cred.toJSON() });
-    location.reload();
+    location.replace(document.getElementById("passkey-login").dataset.next || "/");
   } catch (e) {
     say(e.name === "NotAllowedError" ? "Passkey sign-in was cancelled." : "Passkey sign-in failed. Use Google, then add a passkey.");
   }
@@ -84,20 +84,20 @@ ${script ? `<script nonce="${nonce}">${CLIENT}</script>` : ""}
 </body></html>`;
 }
 
-export function signInPage(nonce: string) {
+export function signInPage(nonce: string, next?: string) {
   return layout(
     nonce,
     "Sign in",
     `<p class="eyebrow">app.chrispwill.com</p>
 <h1>Sign in</h1>
 <p>This area is invite-only.</p>
-<button class="btn primary" id="passkey-login" type="button">Sign in with a passkey</button>
-<a class="btn" href="/auth/google">Sign in with Google</a>`,
+<button class="btn primary" id="passkey-login" type="button"${next ? ` data-next="${esc(next)}"` : ""}>Sign in with a passkey</button>
+<a class="btn" href="/auth/google${next ? `?next=${encodeURIComponent(next)}` : ""}">Sign in with Google</a>`,
     true,
   );
 }
 
-export function homePage(nonce: string, user: User, passkeys: Passkey[], apps: AppInfo[] = []) {
+export function homePage(nonce: string, user: User, passkeys: Passkey[], apps: AppInfo[] = [], notice?: string) {
   const appList = apps.length
     ? `<ul>${apps
         .map((a) => {
@@ -123,7 +123,7 @@ export function homePage(nonce: string, user: User, passkeys: Passkey[], apps: A
     `<p class="eyebrow">app.chrispwill.com</p>
 <h1>Signed in as ${esc(user.name ?? user.email)}</h1>
 <p>${esc(user.email)}</p>
-<h2 class="eyebrow">Apps</h2>
+${notice ? `<p class="err" role="alert">${esc(notice)}</p>\n` : ""}<h2 class="eyebrow">Apps</h2>
 ${appList}
 <h2 class="eyebrow">Passkeys</h2>
 ${list}

@@ -29,8 +29,8 @@ everything under it) by its own Lambda, in its own CloudFormation stack.
   `/apps/<appId>` route. It lets a request through only if the session cookie
   is valid and the user has been granted that app. It isn't cached, so signing
   out or revoking takes effect at once. Signed-out requests get a bare 401 or
-  403 from API Gateway, not the sign-in page, so link to apps from the
-  signed-in page.
+  403 from API Gateway. Once an app has been opened in a browser, its service
+  worker sends those to the sign-in page instead.
 - **Who the user is:** the app's handler reads
   `event.requestContext.authorizer.lambda` → `{ userId, email, name, appId }`.
   It never handles cookies or logins itself.
@@ -41,6 +41,34 @@ everything under it) by its own Lambda, in its own CloudFormation stack.
   copy it.
 - **Links:** an app's root is `/apps/<appId>` with no trailing slash. Use
   absolute paths (`/apps/<appId>/...`) for links and API calls.
+
+### Installing apps (PWA)
+
+Each app installs on its own, with its own name and icon. The login service
+serves the parts for every app from `/pwa/` (`auth/pwa.ts`); an app only adds
+these to the `<head>` of its pages:
+
+```html
+<link rel="manifest" href="/pwa/<appId>/manifest.webmanifest">
+<meta name="theme-color" content="#0d111b">
+<script src="/pwa/register.js" defer></script>
+```
+
+- **Public:** the manifest and icon load without signing in, so an app's name,
+  description and icon are visible to anyone who guesses its id.
+- **Icon:** generated from the app's first letter. To use your own, pass
+  `icon: "icon.png"` to `PlatformApp` and serve that file from your handler; see
+  the comment there.
+- **Signed out:** the service worker sends a denied page load to sign-in, which
+  then returns to the app. `fetch` calls still get the bare 401 or 403, so reload
+  the page when you see one.
+- **Offline:** nothing is stored. Without a connection you get a short message.
+- **CSP:** an app that sets one must allow `script-src`, `worker-src`,
+  `manifest-src` and `img-src` from `'self'`.
+- **App ids:** avoid one that starts with another's whole id (`pantry` and
+  `pantry-list`). Install scope is a prefix match, so the browser would treat
+  the longer one's pages as part of the shorter app.
+- Tailnet apps such as Capital are on another origin and need their own manifest.
 
 ### Private test hosts (Capital)
 

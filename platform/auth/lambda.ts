@@ -53,7 +53,13 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   };
   try {
     const res = await app(req);
-    return { statusCode: res.status, headers: res.headers, cookies: res.cookies, body: res.body };
+    return {
+      statusCode: res.status,
+      headers: res.headers,
+      cookies: res.cookies,
+      body: res.body,
+      isBase64Encoded: res.base64 ?? false,
+    };
   } catch (e) {
     console.error(JSON.stringify({ msg: "unhandled error", error: String(e), path: req.path }));
     return { statusCode: 500, headers: { "content-type": "text/plain", "cache-control": "no-store" }, body: "Something went wrong." };

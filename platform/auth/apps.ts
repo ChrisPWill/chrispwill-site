@@ -7,10 +7,14 @@ import { GetParametersByPathCommand, SSMClient } from "@aws-sdk/client-ssm";
 export const APPS_PARAMETER_PATH = "/chrispwill/apps/";
 export const APP_ID_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
+export const APP_ICON_PATTERN = /^[a-z0-9-]+\.png$/;
+
 export interface AppInfo {
   appId: string;
   name: string;
   description?: string;
+  /** File name of the app's own icon, served by the app without sign-in. Unset: a generated one. */
+  icon?: string;
   tailnet?: { url?: string; healthy: boolean; lastSeen?: number };
 }
 
@@ -40,6 +44,18 @@ export function canUse(grants: string[], appId: string): boolean {
   return grants.includes("*") || grants.includes(appId);
 }
 
+/**
+ * Where to go after signing in, if it is a page of one of our apps.
+ * Anything else (other sites, odd paths) gives null, so sign-in links can't be used to send people away.
+ */
+export function safeNext(next: string | undefined, origin: string): { path: string; appId: string } | null {
+  if (!next || !next.startsWith("/apps/")) return null;
+  const url = URL.parse(next, origin);
+  if (!url || url.origin !== origin) return null;
+  const m = /^\/apps\/([a-z][a-z0-9-]{1,30})(?:\/|$)/.exec(url.pathname);
+  return m ? { path: url.pathname + url.search, appId: m[1]! } : null;
+}
+
 /** "ANY /apps/shopping/{proxy+}" -> "shopping" */
 export function appIdFromRouteKey(routeKey: string): string | null {
   const m = /^\S+ \/apps\/([a-z][a-z0-9-]{1,30})(?:\/|$)/.exec(routeKey);
@@ -67,6 +83,7 @@ export class SsmAppRegistry implements AppRegistry {
           apps.push({
             appId, name: String(info.name ?? appId),
             description: typeof info.description === "string" ? info.description : undefined,
+            ...(typeof info.icon === "string" && APP_ICON_PATTERN.test(info.icon) ? { icon: info.icon } : {}),
             ...(info.kind === "tailnet" || appId === "capital" ? {
               tailnet: { url: typeof info.url === "string" ? info.url : undefined,
                 healthy: info.healthy === true, lastSeen: p.LastModifiedDate?.getTime() },
