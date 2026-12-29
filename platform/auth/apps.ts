@@ -11,6 +11,24 @@ export interface AppInfo {
   appId: string;
   name: string;
   description?: string;
+  tailnet?: { url?: string; healthy: boolean; lastSeen?: number };
+}
+
+const HEARTBEAT_TTL_MS = 120_000;
+
+export function appDestination(app: AppInfo, now = Date.now()): { url?: string; reason?: string } {
+  if (!app.tailnet) return { url: `/apps/${app.appId}` };
+  const { url, healthy, lastSeen } = app.tailnet;
+  const parsed = URL.parse(url ?? "");
+  if (!parsed || parsed.protocol !== "https:" || !parsed.hostname.endsWith(".ts.net") ||
+      parsed.port || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    return { reason: "Private test host is not configured." };
+  }
+  if (lastSeen === undefined || !Number.isFinite(lastSeen) || lastSeen > now || now - lastSeen >= HEARTBEAT_TTL_MS) {
+    return { reason: "Test host is offline or has stopped reporting." };
+  }
+  if (!healthy) return { reason: "Capital or its private network connection is unavailable." };
+  return { url: new URL(app.appId === "capital" ? "/capital" : "/", parsed).href };
 }
 
 export interface AppRegistry {
@@ -46,13 +64,24 @@ export class SsmAppRegistry implements AppRegistry {
         if (!APP_ID_PATTERN.test(appId)) continue;
         try {
           const info = JSON.parse(p.Value ?? "{}");
-          apps.push({ appId, name: String(info.name ?? appId), description: info.description });
+          apps.push({
+            appId, name: String(info.name ?? appId),
+            description: typeof info.description === "string" ? info.description : undefined,
+            ...(info.kind === "tailnet" || appId === "capital" ? {
+              tailnet: { url: typeof info.url === "string" ? info.url : undefined,
+                healthy: info.healthy === true, lastSeen: p.LastModifiedDate?.getTime() },
+            } : {}),
+          });
         } catch {
-          apps.push({ appId, name: appId });
+          apps.push({ appId, name: appId, ...(appId === "capital" ? { tailnet: { healthy: false } } : {}) });
         }
       }
       NextToken = r.NextToken;
     } while (NextToken);
+    if (!apps.some((app) => app.appId === "capital")) {
+      apps.push({ appId: "capital", name: "Capital", description: "Private financial planning (synthetic test data)",
+        tailnet: { healthy: false } });
+    }
     apps.sort((a, b) => a.name.localeCompare(b.name));
     this.cache = { at: Date.now(), apps };
     return apps;
